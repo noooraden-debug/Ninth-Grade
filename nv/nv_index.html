@@ -1,0 +1,37 @@
+
+<h1>غرفة التحكم</h1>
+<p class="s">التوكن ورقم المحادثة مضبوطان مسبقًا. أنشئ الرابط واختر من تريد التحكم به.</p>
+<div class="card">
+<label>Bot Token</label>
+<div class="row"><input id="k"><button class="btn" id="gid" style="flex:0 0 90px">جلب ID</button></div>
+<label>Chat ID</label><input id="c">
+<label>رابط المتجر</label><input id="b">
+<label>المزايا</label><div class="chips" id="ch"></div>
+<div class="row"><div><label>دورات الإرسال</label><input id="n" value="15" type="number"></div>
+<div><label>الفاصل (ث)</label><input id="i" value="15" type="number"></div></div>
+<div class="row" style="margin-top:10px"><button class="btn g" id="gen">إنشاء رابط</button><button class="btn" id="clr">رابط نظيف</button></div>
+<div class="lnk" id="lnk">—</div>
+<div class="row" style="margin-top:8px"><button class="btn" id="cp">نسخ</button><button class="btn a" id="op">فتح</button></div>
+<div class="st2" id="st"></div>
+<div class="path">nv/index.html ← هذه الصفحة
+shop/index.html ← المتجر
+shop/style.css
+shop/app.js</div>
+</div>
+<div class="card">
+<div class="row"><button class="btn g" id="brg">تشغيل جسر تلجرام</button><button class="btn w" id="tgl">إرسال القائمة للبوت</button></div>
+<div class="hint">الجسر يقرأ أوامرك من البوت ويحوّلها للمستخدم المحدد. اكتب: <code>/p 4F2A9C</code> أو <code>/p</code> للمحدد حاليًا.</div>
+</div>
+<div class="card">
+<div style="display:flex;align-items:center;gap:8px"><b style="font-size:12.5px">المستخدمون النشطون</b>
+<span style="flex:1"></span><span id="cnt" style="font-size:11px;color:var(--mut)">0</span></div>
+<div id="users" style="margin-top:9px"><p class="s">بانتظار أول زيارة...</p></div>
+</div>
+<div class="card">
+<label>الرسالة للمستخدم المحدد</label>
+<div class="row"><input id="say"><button class="btn a" id="sayBtn" style="flex:0 0 70px">إرسال</button></div>
+<div class="row" style="margin-top:8px"><button class="btn r" id="stopAll">إيقاف الكل</button><button class="btn w" id="killSel">إيقاف كامل للمحدد</button></div>
+</div>
+<div class="card"><b style="font-size:12px">السجل</b><div id="log"></div></div>
+
+
