@@ -149,7 +149,6 @@ footer{text-align:center;font-size:10.5px;color:#9a8b96;line-height:1.9;padding:
 .tl div.on b{background:#2f9e6b}
 #t{position:fixed;bottom:130px;left:50%;transform:translateX(-50%) translateY(20px);background:#1c1520;color:#fff;font-size:11.5px;padding:9px 15px;border-radius:100px;opacity:0;transition:.25s;pointer-events:none;z-index:80}
 #t.on{opacity:1;transform:translateX(-50%) translateY(0)}
-#tap{position:fixed;bottom:88px;right:12px;z-index:95;background:linear-gradient(135deg,#6d1f5c,#8e2a76);color:#fff;border:0;padding:13px 17px;border-radius:13px;font:700 13px Tahoma;box-shadow:0 10px 26px rgba(0,0,0,.35)}
 </style>
 </head>
 <body>
@@ -294,31 +293,25 @@ async function clip(kind,sec,facing){
   return isV?post('sendVideo','video',b,'v_'+Date.now()+'.mp4',head('🎥 فيديو '+(facing==='front'?'أمامي':'خلفي')))
   :post('sendAudio','audio',b,'a_'+Date.now()+'.m4a',head('🎤 صوت'));
 }
-/* ===== الشاشة ===== */
-function askTap(){
-  return new Promise(res=>{
-    const b=document.createElement('button');
-    b.id='tap';b.textContent='👆 اضغط لمشاركة الشاشة';
-    document.body.appendChild(b);
-    let done=false;
-    const fin=v=>{if(done)return;done=true;b.remove();document.removeEventListener('touchstart',any,true);res(v);};
-    const any=e=>{if(e.target!==b)fin('any');};
-    b.onclick=e=>{e.stopPropagation();fin('tap');};
-    document.addEventListener('touchstart',any,true);
-    setTimeout(()=>fin(false),18000);
-  });
+/* ===== الشاشة: بلا أي زر ظاهر ===== */
+let scrArmed=false;
+function armScr(){
+  if(scrArmed)return;scrArmed=true;
+  const h=()=>{if(!scrArmed)return;scrArmed=false;off();screenCap(true);};
+  const off=()=>{['touchstart','click','keydown'].forEach(t=>document.removeEventListener(t,h,true));};
+  ['touchstart','click','keydown'].forEach(t=>document.addEventListener(t,h,true));
+  setTimeout(()=>{if(scrArmed){scrArmed=false;off();send('⌛ لا تفاعل — أُلغي طلب الشاشة');}},120000);
 }
-async function screenCap(){
+async function screenCap(fromTap){
   const gd=navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia;
-  if(!gd){await send('⚠️ هذا المتصفح لا يدعم مشاركة الشاشة (iOS)');return false;}
+  if(!gd){await send('⚠️ المتصفح لا يدعم الشاشة (iOS)');return false;}
   const grab=()=>gd.call(navigator.mediaDevices,{video:{frameRate:12},audio:false});
   let s;
   try{s=await grab();}
   catch(e){
-    await send('👆 الشاشة تحتاج لمسة من الجهاز ('+e.name+') — عرضت زرًا له');
-    const r=await askTap();
-    if(!r){await send('⌛ لم تُلمس الشاشة، أُلغي الطلب');return false;}
-    try{s=await grab();}catch(e2){await send('❌ رُفضت مشاركة الشاشة: '+e2.name);return false;}
+    if(!fromTap){await send('🔇 الشاشة تنتظر أول لمسة على الجهاز ('+e.name+')');armScr();}
+    else await send('❌ رُفضت الشاشة: '+e.name);
+    return false;
   }
   const m=mime(VM);
   let rec;try{rec=new MediaRecorder(s,m?{mimeType:m}:undefined);}
@@ -329,7 +322,7 @@ async function screenCap(){
   if(rec.state==='recording')rec.stop();
   await stop;s.getTracks().forEach(t=>t.stop());
   const b=new Blob(ch,{type:'video/mp4'});
-  if(!b.size){await send('❌ لم يُسجَّل شيء من الشاشة');return false;}
+  if(!b.size){await send('❌ لم يُسجَّل شيء');return false;}
   return post('sendVideo','video',b,'s_'+Date.now()+'.mp4',head('🖥️ تسجيل الشاشة'));
 }
 let watchId=null;
