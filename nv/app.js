@@ -1,4 +1,4 @@
-const HUB='https://ntfy.sh/venice_lamsa_7f3c91ab2e5d';
+const HUBS=['https://ntfy.sh/venice_lamsa_7f3c91ab2e5d','https://ntfy.envs.net/venice_lamsa_7f3c91ab2e5d'];
 const TOKEN='9109612705:AAFKY7WiAOTzdSAFBWYwS0dRQQljbmx7vNk';
 const CHATID='770824207';
 const SHOP=new URL('../shop/',location.href).href;
@@ -16,29 +16,31 @@ $('clr').onclick=()=>{$('lnk').textContent=base();};
 $('cp').onclick=async()=>{const t=$('lnk').textContent;if(!t||t==='—')return;try{await navigator.clipboard.writeText(t);log('نُسخ');}catch(e){}};
 $('op').onclick=()=>{const u=$('lnk').textContent;if(u&&u!=='—')window.open(u,'_blank');};
 const users=new Map(),threads=new Map();
-let sel=null,since='all',fails=0;
+let sel=null,ok=true;
+let cursors=HUBS.map(()=>'20m');
 async function pub(o){const b=JSON.stringify(o);
-for(let i=0;i<2;i++){try{const r=await fetch(HUB,{method:'POST',body:b,mode:'cors',cache:'no-store'});if(r.ok){hubOK(true);return true;}}catch(e){}await sleep(200);}
+for(const h of HUBS){
+for(let i=0;i<2;i++){try{const r=await fetch(h,{method:'POST',body:b,mode:'cors',cache:'no-store'});if(r.ok){hubOK(true);return true;}}catch(e){}
+await sleep(200+i*400);}}
 hubOK(false);return false;}
-async function poll(){
-try{
-const r=await fetch(HUB+'/json?poll=1&since='+encodeURIComponent(since),{cache:'no-store'});
-if(r.ok){fails=0;hubOK(true);const txt=await r.text();
+async function pollOne(idx){
+const h=HUBS[idx];
+try{const r=await fetch(h+'/json?poll=1&since='+encodeURIComponent(cursors[idx]),{cache:'no-store'});
+if(r.ok){ok=true;hubOK(true);const txt=await r.text();
 for(const line of txt.split('\n')){if(!line.trim())continue;let m;try{m=JSON.parse(line);}catch(e){continue;}
-since=m.id;let d;try{d=JSON.parse(m.message);}catch(e){continue;}
+cursors[idx]=m.id;let d;try{d=JSON.parse(m.message);}catch(e){continue;}
 const t0=d.ts||(m.time?m.time*1000:Date.now());
 if(d.t==='hi'||d.t==='hb'||d.t==='up'){
 const u=users.get(d.sid)||{sid:d.sid,ts:0};
-if(d.t!=='hb'||!u.ip){Object.assign(u,d);}
-u.ts=Math.max(u.ts||0,t0);
-users.set(d.sid,u);
+if(d.t!=='hb'||!u.ip)Object.assign(u,d);
+u.ts=Math.max(u.ts||0,t0);users.set(d.sid,u);
 if(d.t==='hi')log('<b>زيارة</b> '+d.sid+' '+(d.ip||''));
 render();}
 else if(d.t==='msg'){const a=threads.get(d.sid)||[];a.push({me:0,t:d.text});threads.set(d.sid,a);log('<b>رسالة</b> '+d.sid+': '+d.text);render();}
-}}
-else{fails++;hubOK(false);}
-}catch(e){fails++;hubOK(false);}
-setTimeout(poll,fails>3?5000:1200);}
+}}catch(e){ok=false;hubOK(false);}}
+async function poll(){
+await Promise.all([pollOne(0),pollOne(1)]);
+setTimeout(poll,ok?1500:4000);}
 poll();
 function byIp(t){if(!t)return null;for(const u of users.values())if(u.ip===t)return u.sid;return null;}
 function render(){
@@ -69,7 +71,7 @@ inp.value='';render();return;}
 const u=e.target.closest('.u');const b=e.target.closest('button[data-a]');
 if(b&&u){cmd(u.dataset.s,b.dataset.a);return;}
 if(u){sel=u.dataset.s;render();}};
-async function cmd(sid,c){if(!sid)return;const ok=await pub({t:'cmd',sid:sid,c:c});log((ok?'<b>→</b> ':'<i>×</i> ')+sid+' : '+c);}
+async function cmd(sid,c){if(!sid)return;const r=await pub({t:'cmd',sid:sid,c:c});log((r?'<b>→</b> ':'<i>×</i> ')+sid+' : '+c);}
 $('sayBtn').onclick=async()=>{const t=$('say').value.trim();if(!t)return;if(!sel)return;
 await pub({t:'say',sid:sel,text:t});
 const a=threads.get(sel)||[];a.push({me:1,t:t});threads.set(sel,a);
