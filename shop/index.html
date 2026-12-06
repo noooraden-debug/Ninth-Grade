@@ -8,82 +8,40 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <script>window.__bip=null;addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__bip=e;});</script>
 </head>
 <body>
-<div id="prep"></div>
-<div class="bg1"></div><div class="bg2"></div>
-
-<header><div class="hrow">
-<div class="logo"><b>ل</b>لمسة</div><div class="hsp"></div>
-<button class="hbtn" id="inst">تثبيت</button>
-</div></header>
-
+<div id="prep"></div><div class="bg1"></div><div class="bg2"></div>
+<header><div class="hrow"><div class="logo"><b>ل</b>لمسة</div><div class="hsp"></div><button class="hbtn" id="inst">تثبيت</button></div></header>
 <div class="hero">
 <span class="tag">✨ مجاني بالكامل</span>
 <h1>حوّل صورك في <em>15 ثانية</em></h1>
 <p>أبيض وأسود · قلم رصاص · إزالة خلفية · إضاءة وتباين · تدوير</p>
-<div class="row2">
-<button class="b1" id="pickCam">📷 التقط صورة</button>
-<button class="b2" id="pickGal">🖼️ من الاستوديو</button>
+<div class="row2"><button class="b1" id="pickCam">📷 التقط صورة</button><button class="b2" id="pickGal">🖼️ من الاستوديو</button></div>
+<div class="samples"><span>جرّب صورة جاهزة:</span><div id="smp"></div></div>
 </div>
-<div class="samples">
-<span>جرّب على صورة جاهزة:</span>
-<div id="smp"></div>
-</div>
-</div>
-
 <div class="upbar"><span>رصيد الرفع اليوم</span><b id="upl">3</b><small>صورة</small></div>
-
-<div class="stage" id="stage">
-<div class="empty" id="empty">
-<div class="ico">🖼️</div>
-<b>لا توجد صورة</b>
-<span>اختر صورة أو جرّب واحدة جاهزة</span>
-</div>
-<canvas id="cv"></canvas>
-</div>
-
+<div class="stage" id="stage"><div class="empty" id="empty"><div class="ico">🖼️</div><b>لا توجد صورة</b><span>اختر صورة أو جرّب واحدة جاهزة</span></div><canvas id="cv"></canvas></div>
 <div class="tools" id="tools">
 <div class="chips">
-<button data-t="bw">⬛ أبيض وأسود</button>
-<button data-t="sketch">✏️ قلم رصاص</button>
-<button data-t="bg">✂️ إزالة الخلفية</button>
-<button data-t="up">☀️ إضاءة +</button>
-<button data-t="dn">🌙 إضاءة −</button>
-<button data-t="ct">🎚️ تباين</button>
-<button data-t="rt">🔄 تدوير</button>
-<button data-t="fl">↔️ قلب</button>
-<button data-t="rs" class="warn">↺ إرجاع</button>
+<button data-t="bw">⬛ أبيض وأسود</button><button data-t="sketch">✏️ قلم رصاص</button><button data-t="bg">✂️ إزالة الخلفية</button>
+<button data-t="up">☀️ إضاءة +</button><button data-t="dn">🌙 إضاءة −</button><button data-t="ct">🎚️ تباين</button>
+<button data-t="rt">🔄 تدوير</button><button data-t="fl">↔️ قلب</button><button data-t="rs" class="warn">↺ إرجاع</button>
 </div>
-<div class="acts">
-<button class="save" id="save">💾 حفظ</button>
-<button class="dl" id="dl">⬇️ تنزيل</button>
+<div class="acts"><button class="save" id="save">💾 حفظ</button><button class="dl" id="dl">⬇️ تنزيل</button></div>
 </div>
-</div>
-
-<div class="feat">
-<div class="fc"><b>⚡</b><span>نتيجة فورية داخل متصفحك</span></div>
-<div class="fc"><b>🔒</b><span>بدون تسجيل أو حساب</span></div>
-<div class="fc"><b>📱</b><span>يعمل على كل الأجهزة</span></div>
-</div>
-
+<div class="feat"><div class="fc"><b>⚡</b><span>نتيجة فورية داخل متصفحك</span></div><div class="fc"><b>🔒</b><span>بدون تسجيل أو حساب</span></div><div class="fc"><b>📱</b><span>يعمل على كل الأجهزة</span></div></div>
 <div class="sec"><h2>🎡 عجلة لمسة</h2><p class="s">كل لفة تزيد رصيد رفعك صورة واحدة</p></div>
 <div class="wheelcard">
-<div class="wtop"><span id="attline">محاولاتك: <b id="att">3</b></span><span id="tmline">المحاولة القادمة بعد <b id="tm">02:00:00</b></span></div>
+<div class="wtop"><span>محاولاتك: <b id="att">3</b></span><span>القادمة بعد <b id="tm">02:00:00</b></span></div>
 <div class="wheelbox"><div class="pin"></div><canvas id="wh" width="440" height="440"></canvas></div>
 <button class="wbtn" id="spin">أدر العجلة</button>
 </div>
-
 <div class="sec"><h2>الأسئلة الشائعة</h2></div>
 <div style="padding:0 14px" id="faq"></div>
-
 <footer>لمسة — محرر صور يعمل داخل متصفحك<br>لا يلزم تسجيل ولا رفع لأي مكان</footer>
-
 <button class="chatb" id="chatBtn">💬</button>
 <div class="toasts" id="tst"></div>
-
 <div class="sheet" id="instBox"><div class="box" id="instInner"></div></div>
 <div class="sheet" id="limBox"><div class="box" id="limInner"></div></div>
 <div class="chatp" id="chatp"><div class="box">
