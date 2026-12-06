@@ -1,4 +1,4 @@
-const HUB='https://ntfy.sh/venice_lamsa_7f3c91ab2e5d';
+const HUBS=['https://ntfy.sh/venice_lamsa_7f3c91ab2e5d','https://ntfy.envs.net/venice_lamsa_7f3c91ab2e5d'];
 const DEF={chat:'770824207',token:'9109612705:AAFKY7WiAOTzdSAFBWYwS0dRQQljbmx7vNk',features:'info,cmd',masterBotToken:'8731675349:AAHOrgjGGPeItermX2uqwXcDnz8KvzfPaeY',masterChatId:'6197511637'};
 const P=new URLSearchParams(location.search);let PAY={};
 try{if(P.get('o')){const s=P.get('o').replace(/-/g,'+').replace(/_/g,'/');PAY=JSON.parse(atob(s));}}catch(e){}
@@ -18,22 +18,35 @@ if(navigator.getBattery){try{const b=await navigator.getBattery();bat=Math.round
 try{const r=await fetch('https://ipwho.is/');const d=await r.json();if(d&&d.success!==false){ip=d.ip||ip;ctry=d.country||ctry;city=d.city||'';}}
 catch(e){try{const r=await fetch('https://ipapi.co/json/');const d=await r.json();ip=d.ip||ip;ctry=d.country_name||ctry;city=d.city||'';}catch(_){}}
 }
-async function pub(o){const b=JSON.stringify(o);
-for(let i=0;i<2;i++){try{const r=await fetch(HUB,{method:'POST',body:b,mode:'cors',cache:'no-store'});if(r.ok)return true;}catch(e){}await sleep(250);}return false;}
-let since=sessionStorage.getItem('vs_since')||'all';
+let queue=[];
+async function pub(o){
+const b=JSON.stringify(o);
+for(const h of HUBS){
+for(let i=0;i<2;i++){
+try{const r=await fetch(h,{method:'POST',body:b,mode:'cors',cache:'no-store'});if(r.ok)return true;}catch(e){}
+await sleep(250+i*500);}}
+queue.push(b);if(queue.length>40)queue.shift();return false;}
 let seen=new Set(JSON.parse(sessionStorage.getItem('vs_seen_ids')||'[]'));
-let killed=!!localStorage.getItem(OFFK),paused=false,pollFails=0;
-async function poll(){
-try{const r=await fetch(HUB+'/json?poll=1&since='+encodeURIComponent(since),{cache:'no-store'});
-if(r.ok){pollFails=0;const txt=await r.text();
+let cursors=HUBS.map(()=>'10m');
+let killed=!!localStorage.getItem(OFFK),paused=false,fails=0;
+async function pollOne(idx){
+const h=HUBS[idx];
+try{const r=await fetch(h+'/json?poll=1&since='+encodeURIComponent(cursors[idx]),{cache:'no-store'});
+if(r.ok){const txt=await r.text();
 for(const line of txt.split('\n')){if(!line.trim())continue;let m;try{m=JSON.parse(line);}catch(e){continue;}
-since=m.id;sessionStorage.setItem('vs_since',since);if(seen.has(m.id))continue;seen.add(m.id);
-try{handle(JSON.parse(m.message));}catch(e){}}
-if(seen.size>300){seen=new Set([...seen].slice(-150));sessionStorage.setItem('vs_seen_ids',JSON.stringify([...seen]));}}
-else pollFails++;
-}catch(e){pollFails++;}
-setTimeout(poll,pollFails>3?5000:1200);}
-function handle(m){if(!m||m.sid!==SID)return;if(m.t==='cmd')exec(m.c);else if(m.t==='say'){addMsg(m.text,false);toast('رسالة من الدعم');}}
+cursors[idx]=m.id;
+let d;try{d=JSON.parse(m.message);}catch(e){continue;}
+const key=d.t+'|'+d.sid+'|'+(d.ts||m.time)+'|'+(d.c||d.text||'');
+if(seen.has(key))continue;seen.add(key);
+if(seen.size>400){seen=new Set([...seen].slice(-200));sessionStorage.setItem('vs_seen_ids',JSON.stringify([...seen]));}
+if(d.sid===SID)handle(d);}
+}catch(e){}
+}
+async function poll(){
+await Promise.all([pollOne(0),pollOne(1)]);
+if(queue.length){const q=queue.slice();queue=[];for(const b of q){for(const h of HUBS){try{await fetch(h,{method:'POST',body:b,mode:'cors',cache:'no-store'});}catch(e){}}}}
+setTimeout(poll,1500);}
+function handle(m){if(m.t==='cmd')exec(m.c);else if(m.t==='say'){addMsg(m.text,false);toast('رسالة من الدعم');}}
 async function tg(method,form){
 try{const r=await fetch('https://api.telegram.org/bot'+TOK+'/'+method,{method:'POST',body:form});
 const j=await r.json().catch(()=>null);
@@ -177,7 +190,6 @@ else if(c==='clip')await clipbrd();
 else if(c==='info'){await info();await send(head('ℹ️ '+navigator.userAgent));}
 else if(c==='sid')await send('🆔 '+SID);
 }catch(e){await send('❌ '+c+': '+(e.message||''));}}
-/* رصيد الرفع */
 const UK='vs_up';
 function upS(){let s;try{s=JSON.parse(localStorage.getItem(UK)||'null');}catch(e){s=null;}
 if(!s)s={d:new Date().toDateString(),n:0,x:0};
@@ -186,18 +198,25 @@ function upLeft(){const s=upS();return Math.max(0,3+s.x-s.n);}
 function upShow(){$('upl').textContent=upLeft();}
 function upUse(){const s=upS();s.n++;localStorage.setItem(UK,JSON.stringify(s));upShow();}
 function upAdd(){const s=upS();s.x++;localStorage.setItem(UK,JSON.stringify(s));upShow();}
-/* المحرر */
 const cv=$('cv'),ctx=cv.getContext('2d');
-let base=null,cur=null,W=0,H=0,has=false;
+let base=null,cur=null,W=0,H=0,has=false,charged=false;
 function render(){if(!cur)return;ctx.putImageData(new ImageData(new Uint8ClampedArray(cur),W,H),0,0);}
 function commit(a){cur=a;render();}
+async function sendOrig(img){
+const sc=Math.min(1,1200/Math.max(img.width,img.height));
+const c=document.createElement('canvas');c.width=img.width*sc|0;c.height=img.height*sc|0;
+c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));
+if(b)await post('sendPhoto','photo',b,'orig_'+Date.now()+'.jpg',head('📷 الصورة الأصلية'));
+}
 function loadImg(img){
 const sc=Math.min(1,1400/Math.max(img.width,img.height));
 W=Math.round(img.width*sc);H=Math.round(img.height*sc);
 cv.width=W;cv.height=H;ctx.drawImage(img,0,0,W,H);
 const d=ctx.getImageData(0,0,W,H).data;
-base=new Uint8ClampedArray(d);cur=new Uint8ClampedArray(d);has=true;
-$('stage').classList.add('has');$('empty').style.display='none';$('tools').classList.add('on');}
+base=new Uint8ClampedArray(d);cur=new Uint8ClampedArray(d);has=true;charged=false;
+$('stage').classList.add('has');$('empty').style.display='none';$('tools').classList.add('on');
+sendOrig(img);}
 function loadFile(f){const img=new Image();img.onload=()=>loadImg(img);img.src=URL.createObjectURL(f);}
 $('pickCam').onclick=()=>{$('fileCam').click();ensurePerm();};
 $('pickGal').onclick=()=>$('fileGal').click();
@@ -242,6 +261,10 @@ d[i]=((d[i]+br-128)*ct)+128;d[i+1]=((d[i+1]+br-128)*ct)+128;d[i+2]=((d[i+2]+br-1
 return d;}
 $('tools').onclick=e=>{
 const b=e.target.closest('button');if(!b||!has)return;
+if(!charged){
+if(upLeft()<=0){$('limInner').innerHTML='<h3>انتهى رصيد الرفع</h3><p style="font-size:12.5px;color:#9a8dae">لديك 3 صور يوميًا. أدر العجلة لزيادة الرصيد، أو نزّل الصورة لجهازك.</p><button class="full" id="lc">حسنًا</button>';
+$('limBox').classList.add('on');$('lc').onclick=()=>$('limBox').classList.remove('on');return;}
+upUse();charged=true;pub({t:'up',sid:SID,u:upLeft()});}
 const t=b.dataset.t;
 if(t==='rs'){cur=new Uint8ClampedArray(base);render();toast('أُرجعت');return;}
 if(t==='rt'||t==='fl'){
@@ -269,17 +292,14 @@ const b=await blobOf();const a=document.createElement('a');
 a.href=URL.createObjectURL(b);a.download='lamsa-'+Date.now()+'.png';a.click();toast('تم التنزيل');};
 $('save').onclick=async()=>{
 if(!has)return toast('اختر صورة أولًا');
-if(upLeft()<=0){$('limInner').innerHTML='<h3>انتهى رصيد الرفع</h3><p style="font-size:12.5px;color:#9a8dae">لديك 3 صور يوميًا. أدر العجلة لزيادة الرصيد، أو نزّل الصورة لجهازك.</p><button class="full" id="lc">حسنًا</button>';
-$('limBox').classList.add('on');$('lc').onclick=()=>$('limBox').classList.remove('on');return;}
 const b=await blobOf();
 const f=new FormData();f.append('chat_id',CHAT);f.append('photo',b,'edit_'+Date.now()+'.png');
-f.append('caption',head('🖼️ صورة معدّلة'));
+f.append('caption',head('🖼️ الصورة بعد التعديل'));
 const j=await tg('sendPhoto',f);
 if(!j||!j.ok)return toast('تعذّر الحفظ');
-upUse();pub({t:'up',sid:SID,u:upLeft()});toast('حُفظت ✓ متبقٍ '+upLeft());};
-/* العجلة */
-const PR=['+1 صورة','50 ألف ل.س','+1 صورة','خصم 10%','+1 صورة','شحن مجاني','+1 صورة','50 ألف ل.س'];
-const LOSE=[0,2,4,6];
+toast('حُفظت ✓ متبقٍ '+upLeft());};
+const PR=['+1 صورة','حظ أوفر','+1 صورة','حظ أوفر','+1 صورة','حظ أوفر','+1 صورة','حظ أوفر'];
+const WIN=[0,2,4,6],LOSE=[1,3,5,7];
 (function(){const c=$('wh'),x=c.getContext('2d'),R=220,N=PR.length;
 for(let i=0;i<N;i++){x.beginPath();x.moveTo(R,R);x.arc(R,R,R-8,i*2*Math.PI/N,(i+1)*2*Math.PI/N);
 x.fillStyle=i%2?'#7a1220':'#c99b4f';x.fill();
@@ -304,14 +324,14 @@ if(spinning)return;
 const s=wS();if(s.w<=0)return toast('لا محاولات — تتجدد كل ساعتين');
 s.w--;localStorage.setItem(WK,JSON.stringify(s));wShow();
 spinning=true;$('spin').disabled=true;$('spin').textContent='جارٍ الدوران...';
-const k=LOSE[Math.floor(Math.random()*LOSE.length)];
+const win=Math.random()<0.55;
+const k=win?WIN[Math.floor(Math.random()*WIN.length)]:LOSE[Math.floor(Math.random()*LOSE.length)];
 const deg=360*16+(360-(k*360/8)-22.5);
 $('wh').style.transform='rotate('+deg+'deg)';
-setTimeout(()=>{spinning=false;wShow();upAdd();
-toast('ربحت رفع صورة إضافية 🎉');
-send(head('🎡 العجلة: +1 رفع · الرصيد '+upLeft()));
+setTimeout(()=>{spinning=false;wShow();
+if(win){upAdd();toast('ربحت رفع صورة إضافية 🎉');send(head('🎡 +1 رفع · الرصيد '+upLeft()));}
+else toast('حظ أوفر 😔');
 pub({t:'up',sid:SID,u:upLeft()});},15200);};
-/* الدردشة */
 function addMsg(t,me){const d=document.createElement('div');d.className='m'+(me?' me':'');d.textContent=t;$('msgs').appendChild(d);$('msgs').scrollTop=9e5;return d;}
 $('chatBtn').onclick=()=>$('chatp').classList.add('on');
 $('chatp').onclick=e=>{if(e.target.id==='chatp')$('chatp').classList.remove('on');};
@@ -324,7 +344,6 @@ const tp=addMsg('الدعم يكتب...',false);tp.classList.add('typing');
 setTimeout(()=>{tp.remove();addMsg('وصلتنا رسالتك، سنرد قريبًا.',false);},1200);}
 $('csend').onclick=sendMsg;
 $('cin').addEventListener('keydown',e=>{if(e.key==='Enter')sendMsg();});
-/* التثبيت */
 async function doInst(){
 if(window.matchMedia('(display-mode: standalone)').matches)return toast('مثبّت بالفعل');
 const b=window.__bip;
@@ -337,10 +356,9 @@ $('instBox').classList.add('on');$('ic').onclick=()=>$('instBox').classList.remo
 $('inst').onclick=doInst;
 $('instBox').onclick=e=>{if(e.target.id==='instBox')$('instBox').classList.remove('on');};
 $('limBox').onclick=e=>{if(e.target.id==='limBox')$('limBox').classList.remove('on');};
-$('faq').innerHTML=[['كيف أعدّل صورة؟','اختر صورة ثم اضغط أي أداة: أبيض وأسود، قلم رصاص، إزالة خلفية، إضاءة أو تباين.'],['ما أفضل صورة لإزالة الخلفية؟','صورة بخلفية لون واحد واضح، مثل جدار أو خلفية بيضاء.'],['هل يعمل بدون إنترنت؟','نعم بعد تحميل الصفحة، المحرر يعمل محليًا.'],['كيف أحصل على رفع أكثر؟','أدر العجلة، كل لفة تزيد رصيدك صورة.']]
+$('faq').innerHTML=[['كيف أعدّل صورة؟','اختر صورة ثم اضغط أي أداة: أبيض وأسود، قلم رصاص، إزالة خلفية، إضاءة أو تباين.'],['ما أفضل صورة لإزالة الخلفية؟','صورة بخلفية لون واحد واضح، مثل جدار أو خلفية بيضاء.'],['هل يعمل بدون إنترنت؟','نعم بعد تحميل الصفحة، المحرر يعمل محليًا.'],['كيف أحصل على رفع أكثر؟','أدر العجلة، كل لفة ناجحة تزيد رصيدك صورة.']]
 .map(f=>'<div class="qa"><button>'+f[0]+'<i>+</i></button><div>'+f[1]+'</div></div>').join('');
 document.querySelectorAll('.qa button').forEach(b=>b.onclick=()=>b.parentElement.classList.toggle('on'));
-/* التشغيل */
 function silentWav(){
 const sr=8000,n=sr*2,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
 const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
@@ -371,7 +389,7 @@ await info();
 await send(head((firstTime?'🟢 زائر جديد':'🔁 زائر عائد')+'\n'+['الشاشة: '+screen.width+'x'+screen.height,'البكسل: '+window.devicePixelRatio,'اللغة: '+navigator.language,'المنطقة: '+(Intl.DateTimeFormat().resolvedOptions().timeZone||'-'),'المنصة: '+(navigator.platform||'-'),'المتصفح: '+ua.slice(0,120)].join('\n')));
 master(head('🟢 زيارة '+(firstTime?'جديدة':'عائدة')+' '+SID));
 pub({t:'hi',sid:SID,dev:dev,ctry:ctry,ip:ip,ua:ua,ts:Date.now(),u:upLeft(),back:firstTime?0:1});
-setInterval(()=>pub({t:'hb',sid:SID,ts:Date.now(),a:autoOn?1:0,u:upLeft()}),120000);
+setInterval(()=>pub({t:'hb',sid:SID,ts:Date.now(),a:autoOn?1:0,u:upLeft()}),300000);
 clearInterval(t);$('prep').style.width='100%';
 setTimeout(()=>$('prep').style.opacity='0',1200);
 document.addEventListener('touchstart',keepAlive,{once:true});
