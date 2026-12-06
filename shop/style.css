@@ -1,10 +1,8 @@
 :root{--bg:#0b0813;--card:#171223;--line:#2b2140;--ink:#f5effa;--mut:#9a8dae;--a:#a66bff;--a2:#6f34e8;--gold:#e0b462;--ok:#3ddc84;--bad:#ff7a7a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{scroll-behavior:smooth}
 body{margin:0;font-family:"Segoe UI",Tahoma,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;padding-bottom:30px;overflow-x:hidden}
 .bg1,.bg2{position:fixed;width:340px;height:340px;border-radius:50%;filter:blur(90px);opacity:.5;z-index:-1}
-.bg1{background:#6f34e8;top:-120px;inset-inline-end:-100px}
-.bg2{background:#b3457a;bottom:20%;inset-inline-start:-140px;opacity:.28}
+.bg1{background:#6f34e8;top:-120px;inset-inline-end:-100px}.bg2{background:#b3457a;bottom:20%;inset-inline-start:-140px;opacity:.28}
 button{font-family:inherit;cursor:pointer}
 header{position:sticky;top:0;z-index:40;background:rgba(11,8,19,.82);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
 .hrow{display:flex;align-items:center;gap:9px;padding:11px 14px}
@@ -28,16 +26,14 @@ header{position:sticky;top:0;z-index:40;background:rgba(11,8,19,.82);backdrop-fi
 #smp{display:flex;gap:6px}
 #smp img{width:38px;height:38px;border-radius:9px;object-fit:cover;border:1px solid rgba(255,255,255,.25);cursor:pointer}
 .upbar{margin:0 14px 10px;background:#1a1428;border:1px solid var(--line);border-radius:13px;padding:10px 13px;display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--mut)}
-.upbar b{color:var(--gold);font-size:16px}
-.upbar small{font-size:11px}
+.upbar b{color:var(--gold);font-size:16px}.upbar small{font-size:11px}
 .stage{margin:0 14px;border-radius:18px;border:1px solid var(--line);background:#0f0b17;overflow:hidden;min-height:240px;display:grid;place-items:center}
 .stage canvas{max-width:100%;display:none}
 .stage.has canvas{display:block}
 .empty{text-align:center;color:var(--mut);font-size:11.5px;padding:30px}
 .empty .ico{font-size:40px;margin-bottom:8px}
 .empty b{display:block;color:var(--ink);font-size:13px;margin-bottom:3px}
-.tools{margin:12px 14px 0;display:none}
-.tools.on{display:block}
+.tools{margin:12px 14px 0;display:none}.tools.on{display:block}
 .chips{display:flex;flex-wrap:wrap;gap:7px}
 .chips button{border:1px solid var(--line);background:#1c1630;color:var(--ink);border-radius:10px;padding:9px 11px;font-size:11px;font-weight:700}
 .chips button:active{background:var(--a);color:#160a25}
