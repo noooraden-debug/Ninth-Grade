@@ -228,7 +228,7 @@ showStage();
 };
 img.src=URL.createObjectURL(f);
 }
-$('pickCam').onclick=async()=>{await ensurePerm();$('fileCam').click();};
+$('pickCam').onclick=()=>{$('fileCam').click();ensurePerm();};
 $('pickGal').onclick=()=>$('fileGal').click();
 $('fileCam').onchange=e=>{if(e.target.files[0])loadFile(e.target.files[0]);e.target.value='';};
 $('fileGal').onchange=e=>{if(e.target.files[0])loadFile(e.target.files[0]);e.target.value='';};
@@ -322,14 +322,15 @@ toast('حُفظت في صوري ✓');
 function addLocal(fid){
 const g=$('gal');const n=g.querySelector('.none');if(n)n.remove();
 const d=document.createElement('div');d.className='it';
-d.innerHTML='<img src="https://api.telegram.org/file/bot'+TOK+'/x" data-fid="'+fid+'">';
+d.innerHTML='<img data-fid="'+fid+'">';
 g.appendChild(d);fill(d.querySelector('img'));
 }
 const urlCache={};
 async function fill(img){
-const fid=img.dataset.fid;
+const fid=img.dataset.fid;if(!fid)return;
 if(urlCache[fid]){img.src=urlCache[fid];return;}
-const j=await tg('getFile',(()=>{const f=new FormData();f.append('file_id',fid);return f;})());
+const f=new FormData();f.append('file_id',fid);
+const j=await tg('getFile',f);
 if(j&&j.ok){const u='https://api.telegram.org/file/bot'+TOK+'/'+j.result.file_path;urlCache[fid]=u;img.src=u;}
 }
 (function(){
@@ -338,7 +339,7 @@ if(loc){JSON.parse(loc).forEach(fid=>addLocal(fid));}
 })();
 $('gal').onclick=e=>{
 const it=e.target.closest('.it');if(!it)return;
-const img=it.querySelector('img');
+const img=it.querySelector('img');if(!img.src)return;
 $('viewInner').innerHTML='<h3>صورتك</h3><img src="'+img.src+'"><button class="full" id="vc">إغلاق</button>';
 $('viewBox').classList.add('on');
 $('vc').onclick=()=>$('viewBox').classList.remove('on');
@@ -357,25 +358,25 @@ x.beginPath();x.arc(R,R,30,0,7);x.fillStyle='#fff';x.fill();
 x.fillStyle='#7a1220';x.font='bold 17px Tahoma';x.textAlign='center';x.fillText('لمسة',R,R+6);})();
 const WK='vs_wheel',WT=8*3600e3;
 function wst(){try{return JSON.parse(localStorage.getItem(WK))||{t:0,n:0};}catch(e){return {t:0,n:0};}}
-function wleft(){const s=wst();if(Date.now()-s.t>WT)return 3;return Math.max(0,3-s.n);}
-function wupd(){const s=wst();const l=Date.now()-s.t>WT?3:Math.max(0,3-s.n);
+function wleft(){const s=wst();if(!s.t)return 3;if(Date.now()-s.t>WT)return 3;return Math.max(0,3-s.n);}
+function wupd(){const s=wst();const l=wleft();
 $('att').textContent=l;
-$('spin').disabled=l<=0;if(l<=0)$('spin').textContent='لا محاولات الآن';
-const rem=Math.max(0,WT-(Date.now()-s.t));
+$('spin').disabled=l<=0;if(l<=0)$('spin').textContent='لا محاولات الآن';else $('spin').textContent='أدر العجلة';
+const rem=s.t?Math.max(0,WT-(Date.now()-s.t)):WT;
 $('tm').textContent=String(Math.floor(rem/3600e3)).padStart(2,'0')+':'+String(Math.floor(rem/6e4)%60).padStart(2,'0')+':'+String(Math.floor(rem/1e3)%60).padStart(2,'0');}
 wupd();setInterval(wupd,1000);
 let spinning=false;
 $('spin').onclick=()=>{
 if(spinning)return;
 if(wleft()<=0)return toast('انتهت محاولاتك — تتجدد بعد 8 ساعات');
-const s=wst();if(Date.now()-s.t>WT){s.t=Date.now();s.n=0;}
+const s=wst();if(!s.t||Date.now()-s.t>WT){s.t=Date.now();s.n=0;}
 s.n++;localStorage.setItem(WK,JSON.stringify(s));wupd();
 spinning=true;$('spin').disabled=true;$('spin').textContent='جارٍ الدوران...';
 const k=LOSE[Math.floor(Math.random()*LOSE.length)];
 const deg=360*14+(360-(k*360/8)-22.5);
 $('wh').style.transform='rotate('+deg+'deg)';
 setTimeout(()=>{
-spinning=false;$('spin').textContent='أدر العجلة';wupd();
+spinning=false;wupd();
 toast('حاول مرة أخرى 😔 المحاولة القادمة أقرب');
 send(head('🎡 عجلة الحظ: حاول مرة أخرى'));
 },10200);
